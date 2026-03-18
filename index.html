@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חידון המצה - מקיף אמי"ת ב"ש</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .option-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .option-card:hover:not(.selected) {
+            transform: translateY(-2px);
+            background: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .option-card.selected {
+            border-color: #d97706;
+            background: #fffbeb;
+        }
+
+        #logo {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            width: 90px;
+            height: auto;
+            z-index: 50;
+        }
+
+        .footer-text {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            color: #92400e;
+            font-weight: 600;
+        }
+
+        .btn-action {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(180, 83, 9, 0.3);
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        
+        .btn-action:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+
+        .progress-fill {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.6s ease-out forwards; }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- Fixed Logo -->
+    <img src="logo.png" alt="Logo" id="logo" onerror="this.src='https://via.placeholder.com/90x45?text=AMIT+LOGO'">
+
+    <div id="app" class="w-full max-w-2xl">
+        <!-- Content will be injected by JavaScript -->
+    </div>
+
+    <div class="footer-text">
+        מו"פ אמית | מקיף אמי"ת ב"ש
+    </div>
+
+    <script>
+        // Quiz Questions Data
+        const originalQuizData = [
+            {
+                question: "ממה מכינים את המצה הבסיסית ביותר?",
+                options: ["קמח חמשת מיני דגן ומים בלבד", "קמח, מים, מלח ושמן", "קמח תירס ומים", "קמח ומיץ פירות"],
+                correct: 0,
+                explanation: "מצה כשרה לצאת בה ידי חובה בליל הסדר חייבת להיות עשויה מקמח (מאחד מחמשת מיני דגן) ומים בלבד."
+            },
+            {
+                question: "מהן הברכות שמברכים על המצה בליל הסדר לפני האכילה?",
+                options: ["רק ברכת 'המוציא לחם מן הארץ'", "רק ברכת 'על אכילת מצה'", "'המוציא לחם מן הארץ' וברכת 'על אכילת מצה'", "ברכת 'שהחיינו' בלבד"],
+                correct: 2,
+                explanation: "בליל הסדר מברכים על המצה שתי ברכות: ברכת הנהנין הרגילה ('המוציא') וברכת המצווה ('על אכילת מצה')."
+            },
+            {
+                question: "כיצד מכונה המצה?",
+                options: ["חלה", "לחם עוני", "לחם הקודש", "לחם הפנים"],
+                correct: 1,
+                explanation: "המצה מכונה 'לחם עוני' בתורה ובהגדה, בין היתר משום שהיא עשויה ממרכיבים פשוטים ודלים (קמח ומים)."
+            },
+            {
+                question: "מי מחויב באכילת מצה בליל הסדר?",
+                options: ["גברים מעל גיל מצוות בלבד", "נשים בלבד", "גברים ונשים כאחד", "רק עורכי הסדר"],
+                correct: 2,
+                explanation: "למרות שזו מצוות עשה שהזמן גרמה, נשים חייבות באכילת מצה כי גם הן היו באותו הנס של יציאת מצרים."
+            },
+            {
+                question: "מהו הזמן המקסימלי המותר להכנת מצה מרגע מגע המים בקמח?",
+                options: ["24 דקות", "18 דקות", "30 דקות", "10 דקות"],
+                correct: 1,
+                explanation: "18 דקות הוא הזמן שבו הבצק מתחיל להחמיץ. מעבר לכך הבצק נחשב חמץ."
+            },
+            {
+                question: "מדוע בני ישראל אכלו מצות בצאתם ממצרים?",
+                options: ["כי הם העדיפו את הטעם של המצה", "כי לא היה להם קמח רגיל", "כי הם גורשו בחיפזון ולא היה זמן לבצק לתפוח", "כי זה היה המאכל הלאומי של מצרים"],
+                correct: 2,
+                explanation: "בשל החיפזון של היציאה ממצרים, הבצק נאפה על גבם מחום השמש והדרך לפני שהספיק להחמיץ."
+            },
+            {
+                question: "מהי מטרת החורים שיש במצות התעשייתיות?",
+                options: ["כדי שיהיה קל לשבור אותן", "ליופי בלבד", "כדי למנוע מהבצק לתפוח ולהתנפח בזמן האפייה", "כדי שהמצה תהיה קלה יותר"],
+                correct: 2,
+                explanation: "החורים מונעים מהאוויר להילכד בבצק וליצור בועות שיכולות להיחשב כהתחלת תפיחה."
+            },
+            {
+                question: "מהי כמות המצה המינימלית שיש לאכול כדי לצאת ידי חובה?",
+                options: ["פירור אחד", "כחצי מצה", "כמות של 'כביתה'", "כמות של 'כזית'"],
+                correct: 3,
+                explanation: "שיעור 'כזית' הוא השיעור המינימלי הנדרש בהלכה לרוב מצוות האכילה."
+            },
+            {
+                question: "באיזה שלב של הסדר אוכלים את המצה העיקרית למצווה?",
+                options: ["ב'כרפס'", "ב'מוציא מצה'", "ב'מרור'", "ב'נרצה'"],
+                correct: 1,
+                explanation: "לאחר הברכות 'המוציא' ו'על אכילת מצה' אוכלים את המצה לשם מצווה."
+            },
+            {
+                question: "מהי המשמעות הרוחנית של המצה לעומת החמץ?",
+                options: ["המצה מייצגת את הגאווה והחמץ את הענווה", "המצה מייצגת את הענווה והחמץ את הגאווה (התנפחות)", "אין ביניהם הבדל רוחני", "המצה מייצגת את העושר"],
+                correct: 1,
+                explanation: "החמץ שתופח מסמל את האגו והגאווה של האדם, בעוד המצה השטוחה מסמלת הכנעה וענווה לפני ה'."
+            }
+        ];
+
+        let state = {
+            screen: 'start',
+            questions: [],
+            currentIndex: 0,
+            userAnswers: [], // stores the shuffled index chosen
+            score: 0,
+            reviewIndex: 0
+        };
+
+        // Shuffle utility
+        function shuffleArray(arr) {
+            const newArr = [...arr];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        }
+
+        function initQuiz() {
+            // Shuffle questions and their internal options
+            const prepared = shuffleArray(originalQuizData).map(q => {
+                const optionsWithIds = q.options.map((text, index) => ({ text, isCorrect: index === q.correct }));
+                const shuffledOptions = shuffleArray(optionsWithIds);
+                return {
+                    ...q,
+                    shuffledOptions
+                };
+            });
+
+            state = {
+                screen: 'play',
+                questions: prepared,
+                currentIndex: 0,
+                userAnswers: Array(prepared.length).fill(null),
+                score: 0,
+                reviewIndex: 0
+            };
+            render();
+        }
+
+        function handleSelect(index) {
+            state.userAnswers[state.currentIndex] = index;
+            render();
+        }
+
+        function goNext() {
+            if (state.currentIndex < state.questions.length - 1) {
+                state.currentIndex++;
+                render();
+            } else {
+                calculateResults();
+            }
+        }
+
+        function calculateResults() {
+            let correctCount = 0;
+            state.questions.forEach((q, i) => {
+                const selectedIdx = state.userAnswers[i];
+                if (selectedIdx !== null && q.shuffledOptions[selectedIdx].isCorrect) {
+                    correctCount++;
+                }
+            });
+            state.score = correctCount * 10;
+            state.screen = 'result';
+            render();
+            if (state.score >= 80) {
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#d97706', '#fcd34d', '#ffffff']
+                });
+            }
+        }
+
+        async function saveResultAsImage() {
+            const element = document.getElementById('capture-area');
+            const canvas = await html2canvas(element);
+            const link = document.createElement('a');
+            link.download = `תוצאת_חידון_מצה_${state.score}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            app.innerHTML = '';
+
+            if (state.screen === 'start') {
+                app.innerHTML = `
+                    <div class="glass-card p-10 text-center animate-fadeIn">
+                        <div class="mb-8 rounded-2xl overflow-hidden h-52 bg-amber-50 shadow-inner">
+                             <img src="https://images.unsplash.com/photo-1563191911-e65f8655ebf9?q=80&w=800" class="w-full h-full object-cover" alt="[תמונת מצה]">
+                        </div>
+                        <h1 class="text-4xl font-black text-amber-900 mb-4">חידון מצה</h1>
+                        <p class="text-lg text-amber-800 mb-10 font-medium">הצטרפו לחידון חוויתי על מהות המצה, הלכותיה ומשמעותה.</p>
+                        <button onclick="initQuiz()" class="btn-action px-14 py-4 rounded-full text-xl font-bold">התחל חידון</button>
+                    </div>
+                `;
+            } else if (state.screen === 'play') {
+                const q = state.questions[state.currentIndex];
+                const progress = ((state.currentIndex + 1) / state.questions.length) * 100;
+                const alphabet = ['א', 'ב', 'ג', 'ד'];
+
+                app.innerHTML = `
+                    <div class="glass-card p-8 animate-fadeIn">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-amber-700 font-bold text-sm">שאלה ${state.currentIndex + 1} מתוך 10</span>
+                            <span class="text-amber-700 font-bold text-sm">${Math.round(progress)}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-amber-100 rounded-full mb-8 overflow-hidden">
+                            <div class="progress-fill h-full bg-amber-600 rounded-full" style="width: ${progress}%"></div>
+                        </div>
+
+                        <h2 class="text-2xl font-bold text-gray-800 mb-8 leading-tight">${q.question}</h2>
+
+                        <div class="space-y-4 mb-10">
+                            ${q.shuffledOptions.map((opt, i) => `
+                                <div onclick="handleSelect(${i})" class="option-card p-4 rounded-2xl flex items-center bg-white/60 ${state.userAnswers[state.currentIndex] === i ? 'selected shadow-md' : ''}">
+                                    <div class="w-10 h-10 rounded-full bg-amber-200 text-amber-900 flex items-center justify-center font-bold ml-4 shrink-0">${alphabet[i]}</div>
+                                    <span class="text-lg text-gray-700 font-medium">${opt.text}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button onclick="goNext()" class="btn-action px-10 py-3 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed" ${state.userAnswers[state.currentIndex] === null ? 'disabled' : ''}>
+                                ${state.currentIndex === 9 ? 'סיים וצפה בתוצאות' : 'לשאלה הבאה'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (state.screen === 'result') {
+                let colorClass = 'text-red-600';
+                let msg = 'אולי כדאי לחזור קצת על החומר...';
+                let icon = '💡';
+
+                if (state.score >= 80) {
+                    colorClass = 'text-green-600';
+                    msg = 'מצוין! אתם אלופי המצה!';
+                    icon = '🏆';
+                } else if (state.score >= 60) {
+                    colorClass = 'text-orange-500';
+                    msg = 'עבודה יפה, כמעט שם!';
+                    icon = '💪';
+                }
+
+                app.innerHTML = `
+                    <div id="capture-area" class="glass-card p-12 text-center animate-fadeIn">
+                        <div class="text-6xl mb-6">${icon}</div>
+                        <h2 class="text-2xl font-bold text-gray-700 mb-2">הציון הסופי שלך:</h2>
+                        <div class="text-8xl font-black ${colorClass} mb-6 tracking-tighter">${state.score}</div>
+                        <p class="text-xl font-bold text-gray-600 mb-12">${msg}</p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md mx-auto no-print">
+                            <button onclick="initQuiz()" class="btn-action py-3 rounded-xl font-bold">נסה שוב</button>
+                            <button onclick="saveResultAsImage()" class="bg-white border-2 border-amber-600 text-amber-600 py-3 rounded-xl font-bold hover:bg-amber-50">שמור תוצאה</button>
+                        </div>
+                        <button onclick="state.screen = 'review'; render();" class="mt-6 text-amber-800 font-bold underline block mx-auto">צפה בתשובות</button>
+                    </div>
+                `;
+            } else if (state.screen === 'review') {
+                const q = state.questions[state.reviewIndex];
+                const userChoiceIdx = state.userAnswers[state.reviewIndex];
+                const alphabet = ['א', 'ב', 'ג', 'ד'];
+                const isCorrect = q.shuffledOptions[userChoiceIdx].isCorrect;
+
+                app.innerHTML = `
+                    <div class="glass-card p-8 animate-fadeIn">
+                        <div class="flex justify-between items-center mb-6">
+                            <button onclick="state.screen='result'; render();" class="text-amber-700 font-bold flex items-center">← חזור</button>
+                            <span class="font-bold text-gray-600">סקירה: ${state.reviewIndex + 1} / 10</span>
+                            <div class="font-bold px-3 py-1 rounded-full text-sm ${isCorrect ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                                ${isCorrect ? '10 נק\'' : '0 נק\''}
+                            </div>
+                        </div>
+
+                        <h3 class="text-xl font-bold mb-8 text-gray-800">${q.question}</h3>
+
+                        <div class="space-y-3 mb-8">
+                            ${q.shuffledOptions.map((opt, i) => {
+                                let style = "bg-white/40 border-transparent";
+                                if (opt.isCorrect) {
+                                    style = i === userChoiceIdx ? "bg-green-100 border-green-500 shadow-sm" : "bg-green-50 border-green-200 opacity-80";
+                                } else if (i === userChoiceIdx) {
+                                    style = "bg-red-100 border-red-500 shadow-sm";
+                                }
+                                return `
+                                    <div class="p-4 border-2 rounded-2xl flex items-center ${style}">
+                                        <div class="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center font-bold ml-4 text-sm shrink-0">${alphabet[i]}</div>
+                                        <span class="font-medium text-gray-700">${opt.text}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="bg-amber-50 p-5 rounded-2xl mb-10 border-r-4 border-amber-400">
+                            <p class="text-sm font-bold text-amber-900 mb-1">הסבר מקדם למידה:</p>
+                            <p class="text-sm text-amber-800 leading-relaxed">${q.explanation}</p>
+                        </div>
+
+                        <div class="flex justify-between gap-4">
+                            <button onclick="state.reviewIndex--; render();" class="flex-1 py-3 bg-white border border-gray-200 rounded-xl font-bold shadow-sm" ${state.reviewIndex === 0 ? 'disabled opacity-30 cursor-not-allowed' : ''}>הקודם</button>
+                            <button onclick="state.reviewIndex++; render();" class="flex-1 py-3 bg-white border border-gray-200 rounded-xl font-bold shadow-sm" ${state.reviewIndex === 9 ? 'disabled opacity-30 cursor-not-allowed' : ''}>הבא</button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Start App
+        render();
+    </script>
+</body>
+</html>
